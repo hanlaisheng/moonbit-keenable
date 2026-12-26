@@ -1,0 +1,5 @@
+import {
+  "hanlaisheng/moonbit-keenable" @keenable,
+}
+
+pkgtype(kind: "executable")
