@@ -1,0 +1,47 @@
+// Generated file, DON'T EDIT IT
+package "hanlaisheng/moonbit-keenable"
+
+import {
+  "moonbitlang/core/debug",
+}
+
+// Values
+pub fn extract_field(String, String) -> String
+
+pub fn fetch_body(Array[String]) -> String
+
+pub fn json_escape(String) -> String
+
+pub fn parse_result(String) -> SearchResult
+
+pub fn parse_results(String) -> Array[SearchResult]
+
+pub fn search_body(String, Int32) -> String
+
+// Errors
+
+// Types and methods
+#derive(@debug.Debug)
+pub struct Client {
+  api_key : String
+  base_url : String
+  app_title : String
+}
+pub fn Client::fetch_url(Self) -> String
+pub fn Client::headers(Self) -> Array[(String, String)]
+pub fn Client::is_keyed(Self) -> Bool
+pub fn Client::new(String, String) -> Self
+pub fn Client::public(String) -> Self
+pub fn Client::search_url(Self) -> String
+
+#derive(Eq, @debug.Debug)
+pub struct SearchResult {
+  title : String
+  url : String
+  snippet : String
+}
+pub fn SearchResult::summary(Self) -> String
+
+// Type aliases
+
+// Traits

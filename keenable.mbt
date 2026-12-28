@@ -111,50 +111,70 @@ pub fn fetch_body(urls : Array[String]) -> String {
 }
 
 ///|
-/// Extract a string field value from a JSON object fragment.
-pub fn extract_field(json : String, field : String) -> String {
-  let needle = "\"" + field + "\""
-  match json.find(needle) {
-    None => ""
-    Some(i) => {
-      let rest = json[i + needle.length():]
-      match rest.find("\"") {
-        None => ""
-        Some(j) => {
-          let out = StringBuilder()
-          let mut k = j + 1
-          let mut done = false
-          while k < rest.length() && !done {
-            let c = rest[k]
-            if c == '\\' && k + 1 < rest.length() {
-              match rest[k + 1] {
-                'n' => out.write_char('\n')
-                't' => out.write_char('\t')
-                'r' => out.write_char('\r')
-                n => out.write_char(Char::from_int(n.to_int()))
-              }
-              k += 2
-            } else if c == '"' {
-              done = true
-            } else {
-              out.write_char(Char::from_int(c.to_int()))
-              k += 1
-            }
-          }
-          out.to_string()
-        }
-      }
-    }
+/// String value of `field` in a parsed JSON object.
+/// Returns "" when the field is missing, null, or not a string,
+/// so a null title can never leak the next field name as its value.
+fn json_string_field(obj : Map[String, Json], field : String) -> String {
+  match obj.get(field) {
+    Some(Json::String(value)) => value
+    _ => ""
   }
 }
 
 ///|
-pub fn parse_result(fragment : String) -> SearchResult {
-  {
-    title: extract_field(fragment, "title"),
-    url: extract_field(fragment, "url"),
-    snippet: extract_field(fragment, "snippet"),
+/// Extract a string field value from a JSON object, using a real
+/// JSON parser (moonbitlang/core/json). Null, missing, numeric,
+/// boolean and nested values all yield "" instead of being
+/// misread as the following quoted token. Invalid JSON yields "".
+pub fn extract_field(json : String, field : String) -> String {
+  let parsed = @json.parse(json) catch { _ => Json::null() }
+  match parsed {
+    Json::Object(obj) => json_string_field(obj, field)
+    _ => ""
   }
+}
+
+///|
+/// Convert one parsed JSON value into a SearchResult.
+/// Non-object values yield an empty result.
+fn result_of_json(value : Json) -> SearchResult {
+  match value {
+    Json::Object(obj) =>
+      {
+        title: json_string_field(obj, "title"),
+        url: json_string_field(obj, "url"),
+        snippet: json_string_field(obj, "snippet"),
+      }
+    _ => { title: "", url: "", snippet: "", }
+  }
+}
+
+///|
+/// Parse one search result object (JSON text) into a SearchResult.
+/// Null or missing title/url/snippet become "", escapes and
+/// unicode sequences are decoded by the JSON parser, and extra
+/// nested fields are ignored. Invalid JSON yields an empty result.
+pub fn parse_result(fragment : String) -> SearchResult {
+  let parsed = @json.parse(fragment) catch { _ => Json::null() }
+  result_of_json(parsed)
+}
+
+///|
+/// Parse a whole search response into results. Accepts both the
+/// API envelope {"results": [ ... ]} and a bare top-level array.
+/// Empty, missing or malformed result lists yield an empty array.
+pub fn parse_results(response : String) -> Array[SearchResult] {
+  let parsed = @json.parse(response) catch { _ => Json::null() }
+  let items : Array[Json] = match parsed {
+    Json::Array(arr) => arr
+    Json::Object(obj) =>
+      match obj.get("results") {
+        Some(Json::Array(arr)) => arr
+        _ => []
+      }
+    _ => []
+  }
+  items.map(result_of_json)
 }
 
 ///|
