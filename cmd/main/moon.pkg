@@ -1,5 +1,11 @@
 import {
   "hanlaisheng/moonbit-keenable" @keenable,
+  "moonbitlang/core/env",
+  "moonbitlang/core/string",
 }
 
 pkgtype(kind: "executable")
+
+options(
+  targets: { "main.mbt": [ "native", "js" ] },
+)
