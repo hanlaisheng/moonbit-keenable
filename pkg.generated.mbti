@@ -6,9 +6,15 @@ import {
 }
 
 // Values
+pub fn decode_fetch_response(Int32, String) -> Result[String, KeenableError]
+
+pub fn decode_search_response(Int32, String) -> Result[Array[SearchResult], KeenableError]
+
 pub fn extract_field(String, String) -> String
 
 pub fn fetch_body(Array[String]) -> String
+
+pub fn format_results(Array[SearchResult]) -> String
 
 pub fn json_escape(String) -> String
 
@@ -26,13 +32,28 @@ pub struct Client {
   api_key : String
   base_url : String
   app_title : String
+  proxy_url : String
+  proxy_username : String
+  proxy_password : String
 }
+pub async fn Client::fetch(Self, Array[String]) -> Result[String, KeenableError]
 pub fn Client::fetch_url(Self) -> String
 pub fn Client::headers(Self) -> Array[(String, String)]
 pub fn Client::is_keyed(Self) -> Bool
 pub fn Client::new(String, String) -> Self
 pub fn Client::public(String) -> Self
+pub async fn Client::search(Self, String, max_results? : Int32) -> Result[Array[SearchResult], KeenableError]
 pub fn Client::search_url(Self) -> String
+pub fn Client::with_proxy(Self, String, username? : String, password? : String) -> Self
+
+#derive(Eq, @debug.Debug)
+pub(all) enum KeenableError {
+  Transport(String)
+  HttpStatus(Int32, String)
+  InvalidResponse(String)
+  InvalidInput(String)
+}
+pub fn KeenableError::message(Self) -> String
 
 #derive(Eq, @debug.Debug)
 pub struct SearchResult {
