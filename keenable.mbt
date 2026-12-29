@@ -18,17 +18,35 @@ pub struct Client {
   api_key : String
   base_url : String
   app_title : String
+  /// HTTP proxy URL (http://host:port), "" for direct.
+  proxy_url : String
+  proxy_username : String
+  proxy_password : String
 }
 
 ///|
 pub fn Client::new(api_key : String, app_title : String) -> Client {
-  { api_key, base_url: "https://api.keenable.ai", app_title, }
+  {
+    api_key,
+    base_url: "https://api.keenable.ai",
+    app_title,
+    proxy_url: "",
+    proxy_username: "",
+    proxy_password: "",
+  }
 }
 
 ///|
 /// Keyless public tier: no API key, identified by app title only.
 pub fn Client::public(app_title : String) -> Client {
-  { api_key: "", base_url: "https://api.keenable.ai", app_title, }
+  {
+    api_key: "",
+    base_url: "https://api.keenable.ai",
+    app_title,
+    proxy_url: "",
+    proxy_username: "",
+    proxy_password: "",
+  }
 }
 
 ///|
@@ -180,4 +198,108 @@ pub fn parse_results(response : String) -> Array[SearchResult] {
 ///|
 pub fn SearchResult::summary(self : SearchResult) -> String {
   "- " + self.title + "\n  " + self.url
+}
+
+///|
+/// Route requests through an HTTP CONNECT proxy
+/// (e.g. "http://127.0.0.1:3128"), with optional Basic auth.
+pub fn Client::with_proxy(
+  self : Client,
+  proxy_url : String,
+  username~ : String = "",
+  password~ : String = "",
+) -> Client {
+  { ..self, proxy_url, proxy_username: username, proxy_password: password, }
+}
+
+///|
+/// Errors a Keenable call can fail with. Every failure path of
+/// `Client::search` / `Client::fetch` maps to one of these, so
+/// callers never see a raw transport exception.
+#derive(Debug, Eq)
+pub(all) enum KeenableError {
+  /// Network-level failure (DNS, TLS, connection, timeout).
+  Transport(String)
+  /// API answered with a non-2xx status; carries status + body.
+  HttpStatus(Int32, String)
+  /// 2xx answer whose body is not valid Keenable JSON.
+  InvalidResponse(String)
+  /// Empty query / no URLs given; nothing was sent.
+  InvalidInput(String)
+}
+
+///|
+pub fn KeenableError::message(self : KeenableError) -> String {
+  match self {
+    Transport(detail) => "network error: " + detail
+    HttpStatus(code, body) =>
+      "Keenable API returned HTTP " + code.to_string() + ": " + body
+    InvalidResponse(detail) => "invalid Keenable response: " + detail
+    InvalidInput(detail) => "invalid input: " + detail
+  }
+}
+
+///|
+/// Decode a search HTTP response into results. Pure and
+/// unit-tested: non-2xx becomes HttpStatus, a 2xx body that is
+/// not JSON with a results array becomes InvalidResponse.
+pub fn decode_search_response(
+  status : Int32,
+  body : String,
+) -> Result[Array[SearchResult], KeenableError] {
+  if status < 200 || status >= 300 {
+    return Err(HttpStatus(status, body))
+  }
+  let parsed = @json.parse(body) catch {
+    _ => return Err(InvalidResponse("body is not valid JSON"))
+  }
+  match parsed {
+    Json::Object(obj) =>
+      match obj.get("results") {
+        Some(Json::Array(_)) => Ok(parse_results(body))
+        Some(_) => Err(InvalidResponse("\"results\" is not an array"))
+        None => Err(InvalidResponse("missing \"results\" field"))
+      }
+    Json::Array(_) => Ok(parse_results(body))
+    _ => Err(InvalidResponse("top level is not an object or array"))
+  }
+}
+
+///|
+/// Decode a fetch HTTP response. Returns the raw JSON body text
+/// on success so callers can read page content fields.
+pub fn decode_fetch_response(
+  status : Int32,
+  body : String,
+) -> Result[String, KeenableError] {
+  if status < 200 || status >= 300 {
+    return Err(HttpStatus(status, body))
+  }
+  let _ = @json.parse(body) catch {
+    _ => return Err(InvalidResponse("body is not valid JSON"))
+  }
+  Ok(body)
+}
+
+///|
+/// Human-readable rendering of search results for terminals:
+/// numbered title, URL, and a snippet truncated to 300 chars.
+pub fn format_results(results : Array[SearchResult]) -> String {
+  if results.is_empty() {
+    return "No results."
+  }
+  let out = StringBuilder()
+  for i, r in results {
+    out.write_string((i + 1).to_string() + ". " + r.title + "\n")
+    out.write_string("   " + r.url + "\n")
+    if r.snippet != "" {
+      let snippet = if r.snippet.length() > 300 {
+        r.snippet[0:300].to_owned() + "..."
+      } else {
+        r.snippet
+      }
+      out.write_string("   " + snippet + "\n")
+    }
+  }
+  out.to_string()
 }
