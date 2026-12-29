@@ -1,3 +1,12 @@
 import {
   "moonbitlang/core/json",
 }
+
+#cfg(any(target="native", target="js"))
+import {
+  "moonbitlang/core/async/http",
+}
+
+options(
+  targets: { "transport.mbt": [ "native", "js" ] },
+)
