@@ -121,3 +121,93 @@ test "parse results empty and malformed" {
   assert_eq(@moonbit-keenable.parse_results("").length(), 0)
   assert_eq(@moonbit-keenable.parse_results("{oops").length(), 0)
 }
+
+///|
+test "decode search response ok" {
+  match
+    @moonbit-keenable.decode_search_response(
+      200, "{\"results\":[{\"title\":\"A\",\"url\":\"https://a\",\"snippet\":\"sa\"}]}",
+    ) {
+    Ok(rs) => {
+      assert_eq(rs.length(), 1)
+      assert_eq(rs[0].title, "A")
+    }
+    Err(_) => fail("expected Ok")
+  }
+}
+
+///|
+test "decode search response http error" {
+  match @moonbit-keenable.decode_search_response(401, "{\"error\":\"x\"}") {
+    Ok(_) => fail("expected Err")
+    Err(e) =>
+      assert_eq(
+        e.message(),
+        "Keenable API returned HTTP 401: {\"error\":\"x\"}",
+      )
+  }
+}
+
+///|
+test "decode search response invalid bodies" {
+  for body in ["not json", "{}", "{\"results\":42}", "42"] {
+    match @moonbit-keenable.decode_search_response(200, body) {
+      Ok(_) => fail("expected Err for: " + body)
+      Err(@moonbit-keenable.KeenableError::InvalidResponse(_)) => ()
+      Err(_) => fail("expected InvalidResponse for: " + body)
+    }
+  }
+}
+
+///|
+test "decode fetch response" {
+  match @moonbit-keenable.decode_fetch_response(200, "{\"results\":[]}") {
+    Ok(body) => assert_eq(body, "{\"results\":[]}")
+    Err(_) => fail("expected Ok")
+  }
+  match @moonbit-keenable.decode_fetch_response(500, "boom") {
+    Ok(_) => fail("expected Err")
+    Err(e) =>
+      assert_true(e.message().has_prefix("Keenable API returned HTTP 500"))
+  }
+  match @moonbit-keenable.decode_fetch_response(200, "<html>") {
+    Ok(_) => fail("expected Err")
+    Err(@moonbit-keenable.KeenableError::InvalidResponse(_)) => ()
+    Err(_) => fail("expected InvalidResponse")
+  }
+}
+
+///|
+test "format results" {
+  assert_eq(@moonbit-keenable.format_results([]), "No results.")
+  let rs = @moonbit-keenable.parse_results(
+    "{\"results\":[{\"title\":\"A\",\"url\":\"https://a\",\"snippet\":\"sa\"},{\"title\":\"B\",\"url\":\"https://b\",\"snippet\":\"\"}]}",
+  )
+  assert_eq(
+    @moonbit-keenable.format_results(rs),
+    "1. A\n   https://a\n   sa\n2. B\n   https://b\n",
+  )
+}
+
+///|
+test "error messages" {
+  assert_eq(
+    @moonbit-keenable.KeenableError::Transport("dns").message(),
+    "network error: dns",
+  )
+  assert_eq(
+    @moonbit-keenable.KeenableError::InvalidInput("empty").message(),
+    "invalid input: empty",
+  )
+}
+
+///|
+test "with proxy keeps client settings" {
+  let c = @moonbit-keenable.Client::new("keen_test", "app").with_proxy(
+    "http://127.0.0.1:3128",
+    username="u",
+    password="p",
+  )
+  assert_true(c.is_keyed())
+  assert_eq(c.search_url(), "https://api.keenable.ai/v1/search")
+}
