@@ -11,7 +11,7 @@
 
 name = "hanlaisheng/moonbit-keenable"
 
-version = "0.1.0"
+version = "0.2.0"
 
 readme = "README.mbt.md"
 
@@ -21,6 +21,6 @@ license = "Apache-2.0"
 
 keywords = [ ]
 
-preferred_target = "wasm"
+preferred_target = "native"
 
 description = "MoonBit client library for Keenable AI search and fetch API"
