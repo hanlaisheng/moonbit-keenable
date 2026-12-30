@@ -2,6 +2,7 @@ import {
   "hanlaisheng/moonbit-keenable" @keenable,
   "moonbitlang/core/env",
   "moonbitlang/core/string",
+  "moonbitlang/core/async/fs",
 }
 
 pkgtype(kind: "executable")

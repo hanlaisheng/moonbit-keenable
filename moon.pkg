@@ -1,5 +1,6 @@
 import {
   "moonbitlang/core/json",
+  "moonbitlang/core/math",
 }
 
 #cfg(any(target="native", target="js"))

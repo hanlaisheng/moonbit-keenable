@@ -6,23 +6,65 @@ import {
 }
 
 // Values
+pub fn bm25_idf(Int32, Int32) -> Double
+
+pub fn bm25_scores(String, Array[SearchResult], k1? : Double, b? : Double) -> Array[Double]
+
+pub fn decode_entities(String) -> String
+
+pub fn decode_entity(String) -> String
+
 pub fn decode_fetch_response(Int32, String) -> Result[String, KeenableError]
 
 pub fn decode_search_response(Int32, String) -> Result[Array[SearchResult], KeenableError]
 
+pub fn dedup(Array[SearchResult], threshold? : Double) -> Array[SearchResult]
+
+pub fn dedup_scored(Array[ScoredResult], threshold? : Double) -> Array[ScoredResult]
+
 pub fn extract_field(String, String) -> String
+
+pub fn extract_text(String) -> String
 
 pub fn fetch_body(Array[String]) -> String
 
 pub fn format_results(Array[SearchResult]) -> String
 
+pub fn format_score(Double) -> String
+
+pub fn format_scored(Array[ScoredResult]) -> String
+
+pub fn is_stopword(String) -> Bool
+
+pub fn jaccard(Map[String, Bool], Map[String, Bool]) -> Double
+
 pub fn json_escape(String) -> String
+
+pub fn normalize_url(String) -> String
 
 pub fn parse_result(String) -> SearchResult
 
 pub fn parse_results(String) -> Array[SearchResult]
 
+pub fn rerank(String, Array[SearchResult]) -> Array[ScoredResult]
+
+pub fn result_similarity(SearchResult, SearchResult) -> Double
+
 pub fn search_body(String, Int32) -> String
+
+pub fn sentence_scores(Array[String]) -> Array[Double]
+
+pub fn shingles(String) -> Map[String, Bool]
+
+pub fn split_sentences(String) -> Array[String]
+
+pub fn summarize(String, max_sentences? : Int32) -> String
+
+pub fn term_frequencies(Array[String]) -> Map[String, Int32]
+
+pub fn tokenize(String, keep_stopwords? : Bool) -> Array[String]
+
+pub fn unique_tokens(Array[String]) -> Array[String]
 
 // Errors
 
@@ -54,6 +96,12 @@ pub(all) enum KeenableError {
   InvalidInput(String)
 }
 pub fn KeenableError::message(Self) -> String
+
+#derive(@debug.Debug)
+pub struct ScoredResult {
+  result : SearchResult
+  score : Double
+}
 
 #derive(Eq, @debug.Debug)
 pub struct SearchResult {

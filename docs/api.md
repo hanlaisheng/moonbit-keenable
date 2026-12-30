@@ -31,3 +31,30 @@
   status-aware decoding into typed errors
 - `format_results(results)` numbered terminal rendering, snippet truncated to 300 chars
 - `result.summary()` one-line display
+
+## Local intelligence layer (pure MoonBit, no network)
+
+### Tokenizer (`tokenizer.mbt`)
+- `tokenize(text, keep_stopwords~=false)` EN words lowercased; CJK unigrams + bigrams; bilingual stopwords dropped
+- `is_stopword(token)`, `term_frequencies(tokens)`, `unique_tokens(tokens)`
+
+### BM25 ranking (`rank.mbt`)
+- `bm25_scores(query, docs, k1~=1.5, b~=0.75)` scores aligned with input; title terms counted twice
+- `bm25_idf(doc_count, doc_freq)` smoothed IDF, floored at 0.01
+- `rerank(query, docs)` -> `Array[ScoredResult]`, best first, stable
+- `format_scored(scored)` rendering with `[score]`; `format_score(score)`
+
+### Deduplication (`dedup.mbt`)
+- `normalize_url(url)` lowercase scheme/host, fragment + tracking params dropped
+- `shingles(text)`, `jaccard(a, b)`, `result_similarity(a, b)`
+- `dedup_scored(scored, threshold~=0.6)` keeps highest-ranked copy
+- `dedup(docs, threshold~=0.6)` plain-results variant
+
+### HTML extraction (`extract.mbt`)
+- `extract_text(html)` readable Markdown-ish main content; boilerplate removed
+- `decode_entities(text)`, `decode_entity(body)` named/numeric/hex entities
+
+### Summarization (`summarize.mbt`)
+- `split_sentences(text)` 中/EN terminators + newlines
+- `sentence_scores(sentences)` TF-IDF + position prior
+- `summarize(text, max_sentences~=3)` extractive, original order

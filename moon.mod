@@ -11,7 +11,7 @@
 
 name = "hanlaisheng/moonbit-keenable"
 
-version = "0.2.0"
+version = "0.3.0"
 
 readme = "README.mbt.md"
 
@@ -23,4 +23,4 @@ keywords = [ ]
 
 preferred_target = "native"
 
-description = "MoonBit client library for Keenable AI search and fetch API"
+description = "MoonBit-native retrieval intelligence (tokenizer, BM25 ranking, dedup, HTML extraction, TF-IDF summary) with a Keenable data-source adapter"
